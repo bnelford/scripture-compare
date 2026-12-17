@@ -1,11 +1,12 @@
 # Scripture Compare
 
+[![Live demo](https://img.shields.io/badge/demo-live-7e22ce)](https://bnelford.github.io/scripture-compare/)
 [![CI](https://github.com/bnelford/scripture-compare/actions/workflows/ci.yml/badge.svg)](https://github.com/bnelford/scripture-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/bnelford/scripture-compare)](LICENSE)
 [![Open issues](https://img.shields.io/github/issues/bnelford/scripture-compare)](https://github.com/bnelford/scripture-compare/issues)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Side-by-side, word-level diffs of scripture text.
+Side-by-side, word-level diffs of scripture text. **[Try it live →](https://bnelford.github.io/scripture-compare/)**
 
 ![3 Nephi 13:9-13 compared with Matthew 6 (KJV): the Book of Mormon omits "Thy kingdom come" and the "daily bread" verse](docs/screenshot.png)
 
@@ -28,7 +29,7 @@ npm run build    # runs tests, then builds to dist/
 
 ## How it works
 
-It's a client-only React + Vite + Tailwind app with no backend.
+It's a client-only React + Vite + Tailwind app with no backend. Every push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`).
 
 | File | Purpose |
 | --- | --- |
