@@ -1,8 +1,15 @@
 # Scripture Compare
 
+[![CI](https://github.com/bnelford/scripture-compare/actions/workflows/ci.yml/badge.svg)](https://github.com/bnelford/scripture-compare/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/bnelford/scripture-compare)](LICENSE)
+[![Open issues](https://img.shields.io/github/issues/bnelford/scripture-compare)](https://github.com/bnelford/scripture-compare/issues)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 Side-by-side, word-level diffs of scripture text.
 
-- **BOM → Translation**: compare a Book of Mormon chapter against the Bible chapter it quotes (e.g. 2 Nephi 12 ↔ Isaiah 2, 3 Nephi 12 ↔ Matthew 5), in the Bible translation of your choice.
+![3 Nephi 13:9-13 compared with Matthew 6 (KJV): the Book of Mormon omits "Thy kingdom come" and the "daily bread" verse](docs/screenshot.png)
+
+- **BOM → Translation**: compare a Book of Mormon passage with the Bible passage it quotes (e.g. 2 Nephi 12 ↔ Isaiah 2, 3 Nephi 13 ↔ Matthew 6, Mosiah 12:21–24 ↔ Isaiah 52:7–10), in the Bible translation of your choice. Ask for a verse range and the Bible side narrows to the verses that actually line up.
 - **Bible Translation Compare**: compare the same passage in two Bible translations (KJV, WEB, ASV, BBE, Darby, DRA, YLT, OEB-US).
 
 Removed words are shown struck through in red on the left; added words are highlighted green on the right.
@@ -14,7 +21,7 @@ Requires Node.js 20.19+ or 22.12+.
 ```sh
 npm install
 npm run dev      # start the dev server
-npm test         # run unit tests (src/tests.js)
+npm test         # run tests (Vitest)
 npm run lint     # oxlint
 npm run build    # runs tests, then builds to dist/
 ```
@@ -25,24 +32,25 @@ It's a client-only React + Vite + Tailwind app with no backend.
 
 | File | Purpose |
 | --- | --- |
-| `src/App.jsx` | UI, mode switching, fetching text |
-| `src/utils.js` | Reference parsing, API URLs, verse slicing, diffing, BOM → Bible cross-reference table |
-| `src/components/DiffView.jsx` | Side-by-side rendering of the word diff (`diffTexts` in `utils.js`, via [`diff`](https://www.npmjs.com/package/diff)) |
-| `src/tests.js` | Plain-Node unit tests for `utils.js` |
+| `src/App.jsx` | UI and mode switching |
+| `src/api.js` | Fetching and caching scripture text |
+| `src/utils.js` | Reference parsing, the BOM → Bible cross-reference table, verse alignment, diffing |
+| `src/components/DiffView.jsx` | Side-by-side rendering of the word diff (via [`diff`](https://www.npmjs.com/package/diff)) |
+| `src/*.test.js(x)` | Unit tests for `utils.js` and component tests for `App` (`fetch` is mocked) |
+
+### Verse alignment
+
+Book of Mormon passages don't always match their Bible source verse for verse. Verses get added, dropped or merged (3 Nephi 13 leaves out Matthew 6:11, for example). `alignVerses` matches each Bible verse to the Book of Mormon verse that contains the most of its wording (three-word sequences). Matches must move forward through both texts. It then fills short reworded gaps by position. Bible verses with no counterpart are left out when you ask for a verse range.
 
 ### Data sources
 
-- **Bible text**: [bible-api.com](https://bible-api.com) ([source](https://github.com/seven1m/bible_api), MIT). It's fetched live, so the app needs network access and is subject to that service's availability and rate limits.
-- **Book of Mormon text**: [`bcbooks/scriptures-json`](https://github.com/bcbooks/scriptures-json) (public domain), fetched once per session from GitHub.
+- **Bible text**: [bible-api.com](https://bible-api.com) ([source](https://github.com/seven1m/bible_api), MIT). It's fetched live and cached for the browser session, so the app needs network access and is subject to that service's availability and rate limits.
+- **Book of Mormon text**: [`bcbooks/scriptures-json`](https://github.com/bcbooks/scriptures-json) (public domain), fetched once per page load from GitHub.
 
 ## Known limitations
 
-These are good places to start contributing:
-
-- Only the Book of Mormon chapters listed in `BOM_CROSS_REFS` (`src/utils.js`) have a Bible counterpart. The table covers whole-chapter quotations only (no partial ones such as Mosiah 12:21–24 ↔ Isaiah 52:7–10).
-- When a verse range is entered in BOM mode, verses are matched by position, and only when both chapters have the same verse count. Equal counts don't guarantee the verses line up (3 Nephi adds narrative to some chapters). 2 Nephi 27 and 3 Nephi 14 have different counts, so they always show the whole Bible passage.
-- Bible text depends on bible-api.com being available and within its rate limits. Nothing is cached between page loads.
-- There are no component or end-to-end tests. `src/tests.js` covers `utils.js` only.
+- The cross-reference table covers runs of two or more verses that closely quote the KJV. Paraphrases, allusions and single-verse quotations are mostly missing.
+- Alignment is word-based. Heavily reworded verses (much of 2 Nephi 27 vs Isaiah 29) can go unmatched, and then the whole passage is shown with a notice.
 
 ## Contributing
 

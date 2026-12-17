@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import DiffView from './components/DiffView'
-import { BOM_CROSS_REFS, parseReference, formatReference, formatVerseSpan, buildApiUrl, buildPassageUrl, sliceVerses, crossRefVerses } from './utils.js'
+import { fetchBomChapter, fetchBibleVerses } from './api.js'
+import { BOM_CROSS_REFS, parseReference, formatReference, formatVerseSpan, buildApiUrl, buildPassageUrl, findCrossRefs, buildCrossRefComparison } from './utils.js'
 
 const TRANSLATIONS = [
   { id: 'kjv', name: 'KJV' },
@@ -13,39 +14,7 @@ const TRANSLATIONS = [
   { id: 'oeb-us', name: 'OEB-US' },
 ]
 
-const BOM_JSON_URL ='https://raw.githubusercontent.com/bcbooks/scriptures-json/master/reference/book-of-mormon-reference.json'
-
-let bomCache = null
-let bomCachePromise = null
-
-function getBomData() {
-  if (bomCache) return Promise.resolve(bomCache)
-  if (bomCachePromise) return bomCachePromise
-  bomCachePromise = fetch(BOM_JSON_URL)
-    .then(r => r.json())
-    .then(data => { bomCache = data; return data })
-    .catch(() => { bomCachePromise = null; throw new Error('Failed to load Book of Mormon data') })
-  return bomCachePromise
-}
-
-// Verse texts of a BOM chapter, in verse order
-async function fetchBomChapter(book, chapter) {
-  const data = await getBomData()
-  const ch = data[book]?.[chapter]
-  if (!ch) throw new Error(`${book} ${chapter} not found`)
-  return Object.keys(ch).sort((a, b) => a - b).map(v => ch[v].trim())
-}
-
-// bible-api.com verse objects: { chapter, verse, text, ... }
-async function fetchBibleVerses(url, label) {
-  const res = await fetch(url)
-  const data = await res.json().catch(() => ({}))
-  if (data.error) throw new Error(`${label}: ${data.error}`)
-  if (!res.ok || !data.verses) throw new Error(`Failed to fetch: ${res.status}`)
-  return data.verses
-}
-
-const joinVerses = (verses) => verses.map(v => v.text.trim()).join('\n')
+const joinVerses = (verses) => verses.map(v => v.text).join('\n')
 
 export default function App() {
   const [mode, setMode] = useState('bom')
@@ -73,14 +42,13 @@ export default function App() {
 
     const parsed = parseReference(input)
     if (!parsed) { setError('Invalid reference. Use e.g. "John 3:16" or "2 Nephi 12"'); return }
-    const chapterKey = parsed.book + ' ' + parsed.chapter
-    const crossRef = BOM_CROSS_REFS[chapterKey]
+    const crossRefs = parsed.isBom ? findCrossRefs(parsed) : []
 
     if (mode === 'bom' && !parsed.isBom) {
       setError('Enter a Book of Mormon reference like "2 Nephi 12" or "Mosiah 14:3-5"'); return
     }
-    if (mode === 'bom' && !crossRef) {
-      setError(`${chapterKey} has no Bible parallel in this app yet. Try one of the cross-references below.`); return
+    if (mode === 'bom' && !crossRefs.length) {
+      setError(`${formatReference(parsed)} has no Bible parallel in this app yet. Try one of the cross-references below.`); return
     }
     if (mode === 'bible' && parsed.isBom) {
       setError('That is a Book of Mormon reference. Switch to "BOM → Translation" to compare it.'); return
@@ -89,20 +57,20 @@ export default function App() {
     setLoading(true)
     try {
       if (mode === 'bom') {
-        const [bomChapter, bibleVerses] = await Promise.all([
+        const [bomChapter, bibleLists] = await Promise.all([
           fetchBomChapter(parsed.book, parsed.chapter),
-          fetchBibleVerses(buildPassageUrl(`${crossRef.book} ${crossRef.passage}`, trans), `${crossRef.book} ${crossRef.passage}`),
+          Promise.all(crossRefs.map(c => fetchBibleVerses(buildPassageUrl(`${c.book} ${c.passage}`, trans), `${c.book} ${c.passage}`))),
         ])
-        const bomVerses = sliceVerses(bomChapter, parsed.verse, parsed.endVerse)
-        if (!bomVerses.length) throw new Error(`${formatReference(parsed)} not found`)
-        const { verses, aligned } = crossRefVerses(bibleVerses, bomChapter.length, parsed.verse, parsed.endVerse)
-        if (parsed.verse && !aligned) {
-          setNotice(`${chapterKey} and ${crossRef.book} ${crossRef.passage} have different verse counts, so the whole Bible passage is shown.`)
+        const result = buildCrossRefComparison(parsed, crossRefs, bomChapter, bibleLists)
+        if (!result.bomNums.length) throw new Error(`${formatReference(parsed)} not found`)
+        if (result.fellBack) {
+          setNotice(`No Bible verses line up with ${formatReference(parsed)}, so the whole parallel passage is shown.`)
         }
-        setLeftLabel(`📖 Book of Mormon — ${formatReference(parsed)}`)
-        setRightLabel(`📖 ${formatVerseSpan(crossRef.book, verses)} (${trans.toUpperCase()})`)
-        setLeftText(bomVerses.join('\n'))
-        setRightText(joinVerses(verses))
+        const bibleVerses = result.bible.flatMap(b => b.verses)
+        setLeftLabel(`📖 Book of Mormon — ${result.bomLabel}`)
+        setRightLabel(`📖 ${result.bible.map(b => formatVerseSpan(b.entry.book, b.verses)).join('; ')} (${trans.toUpperCase()})`)
+        setLeftText(result.bomText)
+        setRightText(joinVerses(bibleVerses))
       } else {
         const [left, right] = await Promise.all([
           fetchBibleVerses(buildApiUrl(parsed, trans1), formatReference(parsed)),
