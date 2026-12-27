@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import DiffView from './components/DiffView'
-import { fetchBomChapter, fetchBibleVerses } from './api.js'
-import { BOM_CROSS_REFS, parseReference, formatReference, formatVerseSpan, buildApiUrl, buildPassageUrl, findCrossRefs, buildCrossRefComparison } from './utils.js'
+import { fetchBomChapter, fetchBibleVerses, fetchBibleReference } from './api.js'
+import { BOM_CROSS_REFS, parseReference, formatReference, formatVerseSpan, buildPassageUrl, findCrossRefs, buildCrossRefComparison } from './utils.js'
 
 const TRANSLATIONS = [
   { id: 'kjv', name: 'KJV' },
   { id: 'web', name: 'WEB' },
   { id: 'asv', name: 'ASV' },
+  { id: 'bsb', name: 'BSB' },
   { id: 'bbe', name: 'BBE' },
   { id: 'darby', name: 'Darby' },
   { id: 'dra', name: 'DRA' },
-  { id: 'ylt', name: 'YLT' },
-  { id: 'oeb-us', name: 'OEB-US' },
+  { id: 'oeb-us', name: 'OEB-US (partial)' },
 ]
 
 const joinVerses = (verses) => verses.map(v => v.text).join('\n')
@@ -59,7 +59,7 @@ export default function App() {
       if (mode === 'bom') {
         const [bomChapter, bibleLists] = await Promise.all([
           fetchBomChapter(parsed.book, parsed.chapter),
-          Promise.all(crossRefs.map(c => fetchBibleVerses(buildPassageUrl(`${c.book} ${c.passage}`, trans), `${c.book} ${c.passage}`))),
+          Promise.all(crossRefs.map(c => fetchBibleVerses(buildPassageUrl(`${c.book} ${c.passage}`, trans), `${c.book} ${c.passage} (${trans.toUpperCase()})`))),
         ])
         const result = buildCrossRefComparison(parsed, crossRefs, bomChapter, bibleLists)
         if (!result.bomNums.length) throw new Error(`${formatReference(parsed)} not found`)
@@ -73,13 +73,13 @@ export default function App() {
         setRightText(joinVerses(bibleVerses))
       } else {
         const [left, right] = await Promise.all([
-          fetchBibleVerses(buildApiUrl(parsed, trans1), formatReference(parsed)),
-          fetchBibleVerses(buildApiUrl(parsed, trans2), formatReference(parsed)),
+          fetchBibleReference(parsed, trans1),
+          fetchBibleReference(parsed, trans2),
         ])
-        setLeftLabel(`${trans1.toUpperCase()} — ${formatReference(parsed)}`)
-        setRightLabel(`${trans2.toUpperCase()} — ${formatReference(parsed)}`)
-        setLeftText(joinVerses(left))
-        setRightText(joinVerses(right))
+        setLeftLabel(`${trans1.toUpperCase()} — ${left.label}`)
+        setRightLabel(`${trans2.toUpperCase()} — ${right.label}`)
+        setLeftText(joinVerses(left.verses))
+        setRightText(joinVerses(right.verses))
       }
     } catch (err) {
       setError(err.message || 'Failed to fetch text')
