@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var column = NavigationSplitViewColumn.sidebar
     @State private var showsSplash = true
     @State private var showsTour = false
+    @State private var wantsExample = false
     @AppStorage("hasSeenTour") private var hasSeenTour = false
 
     var body: some View {
@@ -38,14 +39,18 @@ struct ContentView: View {
                 }
             }
         }
-        .sheet(isPresented: $showsTour, onDismiss: { hasSeenTour = true }) {
-            TourView(onTryExample: tryExample)
+        .sheet(isPresented: $showsTour, onDismiss: tourClosed) {
+            TourView { wantsExample = true }
         }
     }
 
     private func showResult() { column = .detail }
 
-    private func tryExample() {
+    /// The example waits for the sheet to close: opening it sooner loses the comparison's title.
+    private func tourClosed() {
+        hasSeenTour = true
+        guard wantsExample else { return }
+        wantsExample = false
         model.mode = .bookOfMormon
         model.translation = .kjv
         model.reference = TourView.exampleReference
