@@ -30,6 +30,15 @@ npm run build    # runs tests, then builds to dist/
 
 ## iOS app
 
+<p align="center">
+  <img src="docs/ios-search.png" width="30%" alt="iPhone search screen: a reference field above a list of Book of Mormon chapters and the Bible passages they quote">
+  <img src="docs/ios-compare.png" width="30%" alt="iPhone inline comparison of 3 Nephi 13:9-13 and Matthew 6 (KJV), with removed words in red and added words in green">
+  <img src="docs/ios-tour.png" width="30%" alt="First page of the tour, titled See What Changed">
+</p>
+<p align="center">
+  <img src="docs/ios-ipad.png" width="92%" alt="iPad with the search list on the left and 3 Nephi 13:9-13 side by side with Matthew 6 (KJV)">
+</p>
+
 `ios/` holds a native SwiftUI version for iPhone and iPad (iOS 18+), with no third-party dependencies. Open `ios/ScriptureCompare.xcodeproj` in Xcode and run. To run on a device, pick your team under Signing & Capabilities. To run the tests from the command line:
 
 ```sh
