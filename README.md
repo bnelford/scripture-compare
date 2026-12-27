@@ -2,6 +2,7 @@
 
 [![Live demo](https://img.shields.io/badge/demo-live-7e22ce)](https://bnelford.github.io/scripture-compare/)
 [![CI](https://github.com/bnelford/scripture-compare/actions/workflows/ci.yml/badge.svg)](https://github.com/bnelford/scripture-compare/actions/workflows/ci.yml)
+[![iOS](https://github.com/bnelford/scripture-compare/actions/workflows/ios.yml/badge.svg)](https://github.com/bnelford/scripture-compare/actions/workflows/ios.yml)
 [![License: MIT](https://img.shields.io/github/license/bnelford/scripture-compare)](LICENSE)
 [![Open issues](https://img.shields.io/github/issues/bnelford/scripture-compare)](https://github.com/bnelford/scripture-compare/issues)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -40,6 +41,8 @@ It uses the same cross-references, verse alignment and word diff as the website,
 
 - The Book of Mormon text is bundled (regenerate it with `ios/scripts/build-bom.py`), and Bible passages are cached on disk, so passages you've opened work offline.
 - An inline view shows both texts as one, which reads better on a phone. Side by side is the default on iPad.
+
+A short tour opens on first launch; the help button on the search screen brings it back.
 
 ## How it works
 
