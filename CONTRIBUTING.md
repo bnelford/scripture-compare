@@ -11,6 +11,7 @@ Issues and pull requests are welcome. The [Known limitations](README.md#known-li
    npm run lint
    npm run build   # also runs the tests
    ```
+   CI also runs the iOS unit tests. If you changed anything in `ios/`, run them first with the command in the README's iOS section.
 4. Add or update tests. `src/utils.test.js` covers the pure logic and `src/App.test.jsx` covers the UI with `fetch` mocked. `npx vitest` runs them in watch mode.
 5. Keep PRs focused on one change, and describe what you changed and how you checked it.
 
