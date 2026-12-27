@@ -1,3 +1,6 @@
+import { buildApiUrl, buildPassageUrl, formatReference, formatVerseSpan } from './utils.js'
+import { draPsalm } from './psalms.js'
+
 const BOM_JSON_URL = 'https://raw.githubusercontent.com/bcbooks/scriptures-json/master/reference/book-of-mormon-reference.json'
 
 let bomCachePromise = null
@@ -34,8 +37,10 @@ async function loadBibleVerses(url, label) {
 
   const res = await fetch(url)
   const data = await res.json().catch(() => ({}))
-  if (data.error) throw new Error(`${label}: ${data.error}`)
-  if (!res.ok || !data.verses) throw new Error(`Failed to fetch: ${res.status}`)
+  if (res.status === 429) throw new Error('The Bible text service is limiting requests. Wait half a minute and try again.')
+  // Some translations are incomplete (OEB-US has no Isaiah), so this isn't always a typo
+  if (res.status === 404 || data.error) throw new Error(`${label} isn't available in this translation. Check the reference or try another translation.`)
+  if (!res.ok || !data.verses) throw new Error(`The Bible text service returned an error (${res.status}). Try again later.`)
 
   const verses = data.verses.map(v => ({ ...v, text: normalize(v.text) }))
   try { sessionStorage.setItem(url, JSON.stringify(verses)) } catch { /* storage unavailable */ }
@@ -52,6 +57,20 @@ function fetchBibleVerses(url, label) {
   return bibleCache.get(url)
 }
 
+// Verses for a parsed Bible reference, and the label to show for them. The reference is
+// in KJV numbering, so DRA psalms are looked up (and labelled) by their own numbers.
+async function fetchBibleReference(ref, translation) {
+  const name = formatReference(ref)
+  const label = `${name} (${translation.toUpperCase()})`
+  const psalm = translation === 'dra' ? draPsalm(ref) : null
+  if (!psalm) return { label: name, verses: await fetchBibleVerses(buildApiUrl(ref, translation), label) }
+
+  const lists = await Promise.all(psalm.chapters.map(n => fetchBibleVerses(buildPassageUrl(`Psalm ${n}`, translation), label)))
+  const verses = lists.flat().filter(psalm.includes)
+  if (!verses.length) throw new Error(`${label} not found`)
+  return { label: formatVerseSpan('Psalm', verses), verses }
+}
+
 // For tests
 function clearCaches() {
   bomCachePromise = null
@@ -59,4 +78,4 @@ function clearCaches() {
   try { sessionStorage.clear() } catch { /* storage unavailable */ }
 }
 
-export { fetchBomChapter, fetchBibleVerses, clearCaches }
+export { fetchBomChapter, fetchBibleVerses, fetchBibleReference, clearCaches }

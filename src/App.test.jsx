@@ -32,6 +32,13 @@ const BIBLE = {
   'https://bible-api.com/John+3:16?translation=kjv': [
     { chapter: 3, verse: 16, text: 'For God so loved the world' },
   ],
+  'https://bible-api.com/Psalm+23:1?translation=kjv': [
+    { chapter: 23, verse: 1, text: 'The LORD is my shepherd' },
+  ],
+  'https://bible-api.com/Psalm+22?translation=dra': [
+    { chapter: 22, verse: 1, text: 'The Lord ruleth me' },
+    { chapter: 22, verse: 2, text: 'He hath set me' },
+  ],
   'https://bible-api.com/John+3:16?translation=web': [
     { chapter: 3, verse: 16, text: 'For God so loved the world' },
   ],
@@ -112,13 +119,25 @@ describe('App', () => {
     expect(screen.getByText('WEB — John 3:16')).toBeTruthy()
   })
 
-  it('shows the reference with API errors', async () => {
+  it('reads DRA psalms in KJV numbering', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /Bible Translation Compare/ }))
+    await user.selectOptions(screen.getAllByRole('combobox')[1], 'dra')
+    await compare(user, 'Psalm 23:1')
+
+    expect(await screen.findByText('DRA — Psalm 22:1')).toBeTruthy()
+    expect(screen.getByText('KJV — Psalm 23:1')).toBeTruthy()
+    expect(panes()[1]).toBe('The Lord ruleth me')
+  })
+
+  it('explains when a translation lacks the passage', async () => {
     const user = userEvent.setup()
     render(<App />)
     await user.click(screen.getByRole('button', { name: /Bible Translation Compare/ }))
     await compare(user, 'Hezekiah 1:1')
 
-    expect(await screen.findByText('Hezekiah 1:1: not found')).toBeTruthy()
+    expect(await screen.findByText(/Hezekiah 1:1 \(KJV\) isn't available/)).toBeTruthy()
   })
 
   it('caches Bible passages instead of refetching them', async () => {
