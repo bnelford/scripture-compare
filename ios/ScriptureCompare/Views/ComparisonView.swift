@@ -71,7 +71,7 @@ struct ComparisonView: View {
     }
 }
 
-private struct LegendRow: View {
+struct LegendRow: View {
     let kind: WordDiff.Kind
     let label: String
 
@@ -81,7 +81,7 @@ private struct LegendRow: View {
 }
 
 /// Diff parts as one selectable text: removals red and struck through, additions green.
-private struct DiffText: View {
+struct DiffText: View {
     let parts: [WordDiff.Part]
     var font = Font.system(.body, design: .serif)
 
