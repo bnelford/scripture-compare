@@ -24,6 +24,7 @@ BOM → Bible mappings live in `BOM_CROSS_REFS` in `src/utils.js`. The key is a 
 'Mosiah 12:21-24': { book: 'Isaiah', passage: '52:7-10' },
 ```
 
+- Add the same entry to `ios/ScriptureCompare/Core/CrossReference.swift`, which mirrors this table for the iOS app.
 - bible-api rejects multi-chapter ranges like `51-52`. Use `51:1-52:2`.
 - Verse counts don't need to match, because verses are aligned by wording at runtime.
 - Please cite a source for any new mapping in your PR description. A test in `src/utils.test.js` checks that every key and passage is well-formed.

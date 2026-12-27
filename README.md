@@ -11,7 +11,7 @@ Side-by-side, word-level diffs of scripture text. **[Try it live →](https://bn
 ![3 Nephi 13:9-13 compared with Matthew 6 (KJV): the Book of Mormon omits "Thy kingdom come" and the "daily bread" verse](docs/screenshot.png)
 
 - **BOM → Translation**: compare a Book of Mormon passage with the Bible passage it quotes (e.g. 2 Nephi 12 ↔ Isaiah 2, 3 Nephi 13 ↔ Matthew 6, Mosiah 12:21–24 ↔ Isaiah 52:7–10), in the Bible translation of your choice. Ask for a verse range and the Bible side narrows to the verses that actually line up.
-- **Bible Translation Compare**: compare the same passage in two Bible translations (KJV, WEB, ASV, BBE, Darby, DRA, YLT, OEB-US).
+- **Bible Translation Compare**: compare the same passage in two Bible translations (KJV, WEB, ASV, BSB, BBE, Darby, DRA, OEB-US).
 
 Removed words are shown struck through in red on the left; added words are highlighted green on the right.
 
@@ -27,6 +27,20 @@ npm run lint     # oxlint
 npm run build    # runs tests, then builds to dist/
 ```
 
+## iOS app
+
+`ios/` holds a native SwiftUI version for iPhone and iPad (iOS 18+), with no third-party dependencies. Open `ios/ScriptureCompare.xcodeproj` in Xcode and run. To run on a device, pick your team under Signing & Capabilities. To run the tests from the command line:
+
+```sh
+xcodebuild test -project ios/ScriptureCompare.xcodeproj -scheme ScriptureCompare \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+It uses the same cross-references, verse alignment and word diff as the website, ported to Swift in `ios/ScriptureCompare/Core`. It differs in two ways:
+
+- The Book of Mormon text is bundled (regenerate it with `ios/scripts/build-bom.py`), and Bible passages are cached on disk, so passages you've opened work offline.
+- An inline view shows both texts as one, which reads better on a phone. Side by side is the default on iPad.
+
 ## How it works
 
 It's a client-only React + Vite + Tailwind app with no backend. Every push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`).
@@ -36,8 +50,9 @@ It's a client-only React + Vite + Tailwind app with no backend. Every push to `m
 | `src/App.jsx` | UI and mode switching |
 | `src/api.js` | Fetching and caching scripture text |
 | `src/utils.js` | Reference parsing, the BOM → Bible cross-reference table, verse alignment, diffing |
+| `src/psalms.js` | Finding Douay-Rheims psalms from KJV psalm numbers |
 | `src/components/DiffView.jsx` | Side-by-side rendering of the word diff (via [`diff`](https://www.npmjs.com/package/diff)) |
-| `src/*.test.js(x)` | Unit tests for `utils.js` and component tests for `App` (`fetch` is mocked) |
+| `src/*.test.js(x)` | Unit tests for `utils.js` and `psalms.js`, and component tests for `App` (`fetch` is mocked) |
 
 ### Verse alignment
 
@@ -50,6 +65,8 @@ Book of Mormon passages don't always match their Bible source verse for verse. V
 
 ## Known limitations
 
+- References use KJV chapter and verse numbers. Psalms are converted for the Douay-Rheims, which numbers them differently, but a few of its verses divide the text at slightly different points.
+- OEB-US is an unfinished translation. It has the New Testament, Psalms, Ruth, Esther and the minor prophets, so it can't be compared with the Isaiah and Exodus passages in the Book of Mormon.
 - The cross-reference table covers runs of two or more verses that closely quote the KJV. Paraphrases, allusions and single-verse quotations are mostly missing.
 - Alignment is word-based. Heavily reworded verses (much of 2 Nephi 27 vs Isaiah 29) can go unmatched, and then the whole passage is shown with a notice.
 
